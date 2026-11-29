@@ -1,8 +1,13 @@
 // Sim the Rest - main process part. While you play a career game in Rocket League, the hub can finish it for
-// you: you give the score and the time left, the game's own match model plays out the rest, and the result goes
+// you: the score and the time left are read from the match itself (readlive.py, through RLBot, run with the
+// game's own Python), the game's own match model plays out the rest, and the result goes
 // through the game's own result path - so a series carries on to its next game, or ends, exactly as if the game
 // had been played to the end. All data lives in the save (hub.data); nothing of the game's files is changed.
 "use strict";
+
+const path = require("path");
+const fs = require("fs");
+const { execFile } = require("child_process");
 
 const GAME_SECONDS = 300;
 
@@ -17,8 +22,8 @@ function countOf(v, max) {
 function playRest(L, engine, state, fixture, input, rand) {
   const us = countOf(input.us, 30), them = countOf(input.them, 30);
   const overtimeNow = !!input.overtime;
-  const left = overtimeNow ? 0 : countOf(input.secondsLeft, GAME_SECONDS);
-  if (overtimeNow && us !== them) throw new Error("In overtime the score is level: check the score.");
+  const left = overtimeNow ? 0 : countOf(Math.ceil(Number(input.secondsLeft) || 0), GAME_SECONDS);
+  if (overtimeNow && us !== them) throw new Error("This game has just been won in overtime: its result is on its way.");
 
   const side = engine.userSideId(state, fixture);
   if (side == null) throw new Error("This is not your match.");
@@ -42,6 +47,31 @@ function playRest(L, engine, state, fixture, input, rand) {
     if (rand() < ourOtChance) teamGoals++; else oppGoals++;
   }
   return { teamGoals, oppGoals, overtime, from: { us, them, secondsLeft: left, overtime: overtimeNow } };
+}
+
+// The live reading, turned into "your goals / their goals / time left". Your side is the team of the one human car.
+function fromPacket(r) {
+  if (!r || !r.ok) {
+    const why = r && r.why;
+    throw new Error(why === "connect" || why === "nopacket" || why === "read"
+      ? "Could not read the game from Rocket League. Make sure the game is running, then try again."
+      : "Could not read the game from Rocket League.");
+  }
+  if (r.phase === "Ended") throw new Error("This game has just ended: its result is on its way.");
+  if (r.phase === "Inactive" || r.phase === "Countdown") throw new Error("The game has not started yet: wait for kickoff.");
+  if (r.unlimited) throw new Error("This game has no time limit, so there is nothing to sim.");
+  const humans = Array.isArray(r.humans) ? r.humans : [];
+  if (humans.length !== 1 || (humans[0].team !== 0 && humans[0].team !== 1)) {
+    throw new Error("Could not tell which team is yours in Rocket League.");
+  }
+  const mine = humans[0].team;
+  return {
+    us: countOf(mine === 0 ? r.blue : r.orange, 99),
+    them: countOf(mine === 0 ? r.orange : r.blue, 99),
+    secondsLeft: r.overtime ? 0 : Math.max(0, Math.ceil(Number(r.secondsLeft) || 0)),
+    overtime: !!r.overtime,
+    phase: r.phase
+  };
 }
 
 module.exports = function (hub) {
@@ -74,7 +104,7 @@ module.exports = function (hub) {
       const run = hp.runAction;
       hp.runAction = function (id, action) {
         const state = game("state");
-        if (state && state.pendingMatch != null && !(id === "sim-rest" && action === "finish")) {
+        if (state && state.pendingMatch != null && !(id === "sim-rest" && (action === "finish" || action === "peek"))) {
           const locked = game("MATCH_LOCKED"), snap = game("snapshot");
           return Object.assign({ ok: false, error: typeof locked === "function" ? locked() : "A match is in progress.", locked: true },
             typeof snap === "function" ? snap() : {});
@@ -89,14 +119,44 @@ module.exports = function (hub) {
     hub.log("match lock: " + (e && e.message));
   }
 
-  let busy = false;
-  hub.action("finish", async (payload, state) => {
-    if (busy) throw new Error("Already finishing this game.");
+  // Run readlive.py with the game's own Python (the one its matches run with) and the game's own environment.
+  function readLive() {
+    return new Promise((resolve) => {
+      let exe = null, env = process.env;
+      try { const m = game("machine"); exe = m && m.python && m.python.exe; } catch (e) { exe = null; }
+      try { const f = game("rlbotEnv"); if (typeof f === "function") env = f(); } catch (e) { env = process.env; }
+      const script = path.join(hub.dir, "readlive.py");
+      if (!exe || !fs.existsSync(exe)) return resolve({ ok: false, why: "python" });
+      execFile(exe, [script], { env, timeout: 12000, windowsHide: true, maxBuffer: 1 << 20 }, (err, stdout) => {
+        const lines = String(stdout || "").split(/\r?\n/).filter((l) => l.trim().startsWith("{"));
+        let r = null;
+        try { r = lines.length ? JSON.parse(lines[lines.length - 1]) : null; } catch (e) { r = null; }
+        if (!r) hub.log("live read failed: " + (err ? err.message : "no answer"));
+        else if (!r.ok) hub.log("live read: " + r.why + (r.error ? " (" + r.error + ")" : ""));
+        resolve(r || { ok: false, why: "run" });
+      });
+    });
+  }
+  function checkPlaying(state) {
     if (!state || state.pendingMatch == null) throw new Error("No game is being played.");
     if (!state.liveGame) throw new Error("The game has not started in Rocket League yet.");
     const fixture = engine.fixtureById(state, state.pendingMatch);
     if (!fixture || fixture.played) throw new Error("No game is being played.");
     if (fixture.spectating) throw new Error("A watched game can't be simmed: it records the bots' own scoreboard.");
+    return fixture;
+  }
+
+  // What the game stands at right now, to show before you confirm.
+  hub.action("peek", async (payload, state) => {
+    checkPlaying(state);
+    const live = fromPacket(await readLive());
+    return { save: false, live };
+  });
+
+  let busy = false;
+  hub.action("finish", async (payload, state) => {
+    if (busy) throw new Error("Already finishing this game.");
+    const fixture = checkPlaying(state);
 
     const L = { simModel: league("simModel"), simCars: league("simCars"), poisson: league("poisson") };
     if (!L.simModel || typeof L.simModel.rates !== "function" || typeof L.simCars !== "function" || typeof L.poisson !== "function") {
@@ -106,10 +166,13 @@ module.exports = function (hub) {
     if (typeof send !== "function" || typeof apply !== "function") throw new Error("This version of the game is not supported.");
     const rand = game("rand") || Math.random;
 
-    const result = playRest(L, engine, state, fixture, payload || {}, typeof rand === "function" ? rand : Math.random);
-
     busy = true;
     try {
+      // The score and the clock are read from the match again here: what is simmed is what is on the pitch.
+      const live = fromPacket(await readLive());
+      if (state.pendingMatch == null || engine.fixtureById(state, state.pendingMatch) !== fixture) throw new Error("No game is being played.");
+      const result = playRest(L, engine, state, fixture, live, typeof rand === "function" ? rand : Math.random);
+
       // Stop the plugin's result capture first, so leaving the game early is not taken as you quitting it,
       // then leave the game: the next game of the series loads from the menu, like a game that has ended.
       try {
@@ -137,7 +200,7 @@ module.exports = function (hub) {
       d.last = { fixtureId: fixture.id, from: result.from, final: [result.teamGoals, result.oppGoals], ot: result.overtime };
       hub.log("simmed the rest: " + result.from.us + "-" + result.from.them + " with " + result.from.secondsLeft +
         "s left -> " + result.teamGoals + "-" + result.oppGoals + (result.overtime ? " (OT)" : ""));
-      return { done: true, teamGoals: result.teamGoals, oppGoals: result.oppGoals, overtime: result.overtime };
+      return { done: true, teamGoals: result.teamGoals, oppGoals: result.oppGoals, overtime: result.overtime, from: result.from };
     } finally {
       busy = false;
     }
@@ -147,3 +210,4 @@ module.exports = function (hub) {
 };
 
 module.exports.playRest = playRest;
+module.exports.fromPacket = fromPacket;

@@ -7,8 +7,8 @@ Don't want to play a career game to the end? **Sim the rest of it** from the hub
 ## How it works
 
 1. While a career game is live in Rocket League, the hub's match screen has a **Sim the rest** button.
-2. Set the score and the time left as they are in Rocket League (or tick **We are in overtime**), then **Sim it**.
-3. The game's own match model plays out only the time left, from that score, with both line-ups' real strength.
+2. It reads the score and the clock from the match itself and shows them. Nothing can be typed in.
+3. **Sim it** reads them again, then the game's own match model plays out only the time left, from that score, with both line-ups' real strength.
    A draw at full time goes to overtime, decided the way the game decides its own overtimes.
 4. The hub leaves the game in Rocket League and records the result through the game's own result path: the series
    carries on to its next game (or ends) as if the game had been played to the end.
@@ -16,7 +16,9 @@ Don't want to play a career game to the end? **Sim the rest of it** from the hub
 
 ## Good to know
 
-- The hub can't read the score from Rocket League, so you set it yourself.
+- The score is read through RLBot: `readlive.py` runs with the game's own Python, watches the match like RLBot's own
+  match manager, reads one game update and disconnects. It sends nothing to the match.
+- If the game can't be read, nothing is simmed: try again.
 - Watched games (spectating) can't be simmed.
 - It can't be undone.
 - The game blocks the hub's buttons during a match; this addon lets only its own **Sim it** through. Every other
