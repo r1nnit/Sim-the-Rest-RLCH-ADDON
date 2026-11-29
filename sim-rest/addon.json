@@ -1,0 +1,58 @@
+{
+  "id": "sim-rest",
+  "name": "Sim the Rest",
+  "author": "r1nnit",
+  "version": "1.0.1",
+  "description": "Don't want to play a career game to the end? Sim the rest of it from the hub's match screen: set the score and the time left, and the game's own match model plays out the rest.",
+  "game": "0.2.0-beta.35",
+  "license": "MIT",
+  "url": "https://github.com/r1nnit/Sim-the-Rest-RLCH-ADDON",
+  "main": "main.js",
+  "ui": [
+    "ui.js"
+  ],
+  "default": false,
+  "requires": [],
+  "conflicts": [],
+  "group": null,
+  "order": 100,
+  "menu": false,
+  "careers": [
+    "manager",
+    "player"
+  ],
+  "lang": {
+    "fr": {
+      "Sim the rest": "Simuler la fin",
+      "Sim the rest of this game": "Simuler la fin de ce match",
+      "Set the score and the time left as they are in Rocket League right now.": "Indiquez le score et le temps restant tels qu'ils sont dans Rocket League en ce moment.",
+      "Your team": "Votre équipe",
+      "Opponent": "Adversaire",
+      "Time left": "Temps restant",
+      "Overtime": "Prolongation",
+      "We are in overtime": "Nous sommes en prolongation",
+      "This leaves the game in Rocket League and records the result. It can't be undone.": "Cela quitte le match dans Rocket League et enregistre le résultat. C'est définitif.",
+      "Sim it": "Simuler",
+      "Simming...": "Simulation...",
+      "Back": "Retour",
+      "Less": "Moins",
+      "More": "Plus",
+      "Could not sim the rest of the game.": "Impossible de simuler la fin du match.",
+      "Game simmed: {a}-{b}": "Match simulé : {a}-{b}",
+      "(OT)": "(prol.)",
+      "In overtime the score is level: check the score.": "En prolongation, le score est à égalité : vérifiez le score.",
+      "This is not your match.": "Ce n'est pas votre match.",
+      "Already finishing this game.": "Ce match est déjà en train d'être terminé.",
+      "No game is being played.": "Aucun match n'est en cours.",
+      "The game has not started in Rocket League yet.": "Le match n'a pas encore commencé dans Rocket League.",
+      "A watched game can't be simmed: it records the bots' own scoreboard.": "Un match regardé ne peut pas être simulé : il enregistre le tableau des bots.",
+      "The game's match model was not found.": "Le modèle de match du jeu est introuvable.",
+      "This version of the game is not supported.": "Cette version du jeu n'est pas prise en charge.",
+      "Rocket League's career plugin did not answer, so the game was left as it is. Try again in a moment.": "Le plugin de carrière de Rocket League n'a pas répondu, le match n'a donc pas été touché. Réessayez dans un instant.",
+      "The game did not take the result.": "Le jeu n'a pas pris le résultat.",
+      "{a}-{b} in overtime": "{a}-{b} en prolongation",
+      "{a}-{b} with {t} left": "{a}-{b} avec {t} restantes",
+      "Game {n} simmed: {from}, final {a}-{b}": "Match {n} simulé : {from}, score final {a}-{b}"
+    }
+  }
+}
