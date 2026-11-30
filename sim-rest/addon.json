@@ -2,7 +2,7 @@
   "id": "sim-rest",
   "name": "Sim the Rest",
   "author": "r1nnit",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Don't want to play a career game to the end? Sim the rest of it from the hub's match screen: the score and the clock are read from Rocket League, and the game's own match model plays out the rest.",
   "game": "0.2.0-beta.35",
   "license": "MIT",

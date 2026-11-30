@@ -81,11 +81,19 @@ module.exports = function (hub) {
 
   // The result handed to the game's own result path, once (see "finish").
   let handOver = null;
+  // Set directly, not with hub.replace: replace decides "is this save's addon on?" from the function's arguments,
+  // and readMatchResult has none, so after a restart it could go by the new-career picker's list instead of the
+  // loaded save and skip this. handOver is only ever set by this addon's own "finish", so no check is needed.
   try {
-    hub.replace("main", "readMatchResult", (prev) => function () {
+    const prev = game("readMatchResult");
+    if (typeof prev !== "function") throw new Error("readMatchResult was not found");
+    const mine = function () {
       if (handOver) return handOver;
       return prev.apply(this, arguments);
-    });
+    };
+    mine.__hubPlusAddon = "sim-rest";
+    hub.set("main", "readMatchResult", mine);
+    if (game("readMatchResult") !== mine) throw new Error("the game kept its own reader");
   } catch (e) {
     hub.log("could not hook the result reader: " + (e && e.message));
   }
