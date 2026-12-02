@@ -49,6 +49,30 @@ function playRest(L, engine, state, fixture, input, rand) {
   return { teamGoals, oppGoals, overtime, from: { us, them, secondsLeft: left, overtime: overtimeNow } };
 }
 
+// The scoreboard for the game: what was played, as read from the match, plus the simmed goals. As far as the game is
+// concerned everyone played the rest, so each simmed goal goes to anyone on the side that scored it (you included),
+// with a shot, and most of the time an assist for a teammate.
+function scoreboard(live, result, rand) {
+  const rows = (live.players || []).map((p) => Object.assign({}, p));
+  if (!rows.some((p) => p.me)) return null;                     // can't tell whose stats are whose: let the game model it
+  const mine = rows.find((p) => p.me).team;
+  const add = (team, goals) => {
+    const pool = rows.filter((p) => p.team === team);
+    for (let i = 0; i < goals && pool.length; i++) {
+      const scorer = pool[Math.floor(rand() * pool.length) % pool.length];
+      scorer.goals++; scorer.shots++; scorer.score += 110;
+      const others = pool.filter((p) => p !== scorer);
+      if (others.length && rand() < 0.65) {
+        const helper = others[Math.floor(rand() * others.length) % others.length];
+        helper.assists++; helper.score += 50;
+      }
+    }
+  };
+  add(mine, Math.max(0, result.teamGoals - countOf(live.us, 99)));
+  add(1 - mine, Math.max(0, result.oppGoals - countOf(live.them, 99)));
+  return rows;
+}
+
 // The live reading, turned into "your goals / their goals / time left". Your side is the team of the one human car.
 function fromPacket(r) {
   if (!r || !r.ok) {
@@ -65,7 +89,15 @@ function fromPacket(r) {
     throw new Error("Could not tell which team is yours in Rocket League.");
   }
   const mine = humans[0].team;
+  const players = (Array.isArray(r.players) ? r.players : [])
+    .filter((p) => p && (p.team === 0 || p.team === 1))
+    .map((p) => ({
+      name: String(p.name || ""), team: p.team, bot: !!p.bot, me: !p.bot && p.team === mine,
+      goals: countOf(p.goals, 99), assists: countOf(p.assists, 99), saves: countOf(p.saves, 99),
+      shots: countOf(p.shots, 199), score: countOf(p.score, 20000), demos: countOf(p.demos, 99)
+    }));
   return {
+    players,
     us: countOf(mine === 0 ? r.blue : r.orange, 99),
     them: countOf(mine === 0 ? r.orange : r.blue, 99),
     secondsLeft: r.overtime ? 0 : Math.max(0, Math.ceil(Number(r.secondsLeft) || 0)),
@@ -199,6 +231,10 @@ module.exports = function (hub) {
         overtime: result.overtime,
         simulated: true
       };
+      // Everyone's stats: what was played, plus the simmed goals. Without it the game models every stat from the
+      // final score and the goals you really scored are lost.
+      const board = scoreboard(live, result, typeof rand === "function" ? rand : Math.random);
+      if (board) handOver.players = board;
       let done = false;
       try { done = apply() === true; } finally { handOver = null; }
       if (!done) throw new Error("The game did not take the result.");
@@ -219,3 +255,4 @@ module.exports = function (hub) {
 
 module.exports.playRest = playRest;
 module.exports.fromPacket = fromPacket;
+module.exports.scoreboard = scoreboard;

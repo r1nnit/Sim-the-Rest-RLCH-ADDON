@@ -81,6 +81,13 @@ def main():
                        if hasattr(flat.MatchPhase, n) and getattr(flat.MatchPhase, n) == phase), str(phase))
     scores = {int(t.team_index): int(t.score) for t in p.teams}
     humans = [{"team": int(pl.team), "name": pl.name} for pl in p.players if not pl.is_bot]
+    # Everyone's scoreboard so far, so what was really played keeps its goals, assists, saves and shots.
+    players = []
+    for pl in p.players:
+        si = pl.score_info
+        players.append({"name": pl.name, "team": int(pl.team), "bot": bool(pl.is_bot),
+                        "goals": int(si.goals), "assists": int(si.assists), "saves": int(si.saves),
+                        "shots": int(si.shots), "score": int(si.score), "demos": int(si.demolitions)})
     out({
         "ok": True,
         "phase": phase_name,
@@ -90,6 +97,7 @@ def main():
         "blue": scores.get(0, 0),
         "orange": scores.get(1, 0),
         "humans": humans,
+        "players": players,
         "port": port,
     })
 

@@ -8,8 +8,11 @@ Don't want to play a career game to the end? Sim the rest of it.
 - "Sim it" reads them again (the game keeps going meanwhile), then the game's own match model plays out only the
   time left, with both line-ups' real strength. A draw at full time goes to overtime, decided the way the game
   decides its own overtimes. In overtime, the next goal is simmed.
-- The result goes through the game's own result path: the stats are filled in like a simmed game, and the series
-  carries on to its next game (or ends) as if the game had been played to the end.
+- The result goes through the game's own result path, and the series carries on to its next game (or ends) as if
+  the game had been played to the end.
+- Everyone keeps the stats they really got before the sim (goals, assists, saves, shots, read from the match's
+  scoreboard). As far as the game is concerned everyone played the rest, so each simmed goal goes to someone on
+  the side that scored it (you included), usually with an assist from a teammate.
 - The hub leaves the game in Rocket League for you. It can't be undone.
 - The match screen then shows how it ended, for example "Game 1 simmed: 1-0 with 4:00 left, final 4-2 (+3 / +2)",
   while the series goes on.
@@ -17,7 +20,7 @@ Don't want to play a career game to the end? Sim the rest of it.
 How the score is read
 - Career games run through RLBot. readlive.py (in this folder) is run with the game's own Python and connects to
   the game's RLBot server the way RLBot's own match manager does: it only watches, reads one game update (each
-  team's goals, the clock, overtime, and which car is yours) and disconnects. It sends nothing to the match.
+  team's goals, the clock, overtime, which car is yours and everyone's scoreboard) and disconnects. It sends nothing to the match.
 
 Good to know
 - If the game can't be read (Rocket League not running, between goals at full time...), nothing is simmed: try again.
