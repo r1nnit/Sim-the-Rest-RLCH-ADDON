@@ -132,27 +132,34 @@ module.exports = function (hub) {
 
   // The game refuses every hub call while a match is being played. "Finish" has to run then, so addon calls are
   // let through that check, and the same check is made again here for every other addon's calls: they are
-  // refused during a match exactly as before.
+  // refused during a match exactly as before. The gate is shared with My Car Presets (2.8.0 and later): each addon
+  // adds the calls it needs to hp.__matchAllow, and only one gate is put up.
   try {
     const safe = game("MATCH_SAFE");
     const hp = global.__hubPlus;
-    if (safe && typeof safe.has === "function" && hp && typeof hp.runAction === "function" && !hp.__simRestGate) {
-      const realHas = safe.has;
-      safe.has = function (channel) {
-        return channel === "hubplus-call" || realHas.call(this, channel);
-      };
-      const run = hp.runAction;
-      hp.runAction = function (id, action) {
-        const state = game("state");
-        if (state && state.pendingMatch != null && !(id === "sim-rest" && (action === "finish" || action === "peek"))) {
-          const locked = game("MATCH_LOCKED"), snap = game("snapshot");
-          return Object.assign({ ok: false, error: typeof locked === "function" ? locked() : "A match is in progress.", locked: true },
-            typeof snap === "function" ? snap() : {});
-        }
-        return run.apply(this, arguments);
-      };
-      hp.__simRestGate = true;
-    } else if (!hp || !safe) {
+    if (safe && typeof safe.has === "function" && hp && typeof hp.runAction === "function") {
+      hp.__matchAllow = hp.__matchAllow || new Set();
+      hp.__matchAllow.add("sim-rest:finish");
+      hp.__matchAllow.add("sim-rest:peek");
+      if (!hp.__matchGate && !hp.__simRestGate) {
+        const realHas = safe.has;
+        safe.has = function (channel) {
+          return channel === "hubplus-call" || realHas.call(this, channel);
+        };
+        const run = hp.runAction;
+        hp.runAction = function (id, action) {
+          const state = game("state");
+          if (state && state.pendingMatch != null && !hp.__matchAllow.has(id + ":" + action)) {
+            const locked = game("MATCH_LOCKED"), snap = game("snapshot");
+            return Object.assign({ ok: false, error: typeof locked === "function" ? locked() : "A match is in progress.", locked: true },
+              typeof snap === "function" ? snap() : {});
+          }
+          return run.apply(this, arguments);
+        };
+        hp.__matchGate = true;
+        hp.__simRestGate = true;
+      }
+    } else {
       hub.log("the match lock was not found: Sim the rest can't be asked for during a match");
     }
   } catch (e) {

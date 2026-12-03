@@ -27,7 +27,8 @@ Good to know
 - Watched games (spectating) can't be simmed: they record the bots' own scoreboard.
 - Needs BakkesMod and the game's career plugin, like playing career games.
 - The game normally blocks the hub's buttons during a match; this addon lets only its own calls through, and every
-  other addon is still blocked during a match as before.
+  other addon is still blocked during a match as before (except the calls an addon asks for the same way, like My
+  Car Presets 2.8.0's "Car preset" list on the match screen: both share one gate).
 
 Install
 Put the "sim-rest" folder in Documents\RLC Hub Addon Manager\addons, restart RLC Hub Addon Manager, then turn

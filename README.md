@@ -21,8 +21,10 @@ Don't want to play a career game to the end? **Sim the rest of it** from the hub
 - If the game can't be read, nothing is simmed: try again.
 - Watched games (spectating) can't be simmed.
 - It can't be undone.
-- The game blocks the hub's buttons during a match; this addon lets only its own **Sim it** through. Every other
-  addon is still blocked during a match, as before.
+- Everyone keeps the stats they really got before the sim (goals, assists, saves, shots); each simmed goal goes to
+  someone on the side that scored it, usually with an assist from a teammate.
+- The game blocks the hub's buttons during a match; this addon lets only its own **Sim it** through (and shares that
+  gate with My Car Presets 2.8.0+ for its *Car preset* list). Every other addon is still blocked during a match.
 
 ## Needs
 
