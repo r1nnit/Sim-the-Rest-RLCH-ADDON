@@ -242,6 +242,15 @@ module.exports = function (hub) {
       // final score and the goals you really scored are lost.
       const board = scoreboard(live, result, typeof rand === "function" ? rand : Math.random);
       if (board) handOver.players = board;
+      // Your own line as well, on its own: the game falls back on it whenever it can't place the scoreboard, so
+      // your goals, assists, saves and shots are never left at zero.
+      const me = (board || live.players || []).find((p) => p && p.me);
+      if (me) {
+        handOver.userGoals = me.goals; handOver.userAssists = me.assists;
+        handOver.userSaves = me.saves; handOver.userShots = me.shots;
+      }
+      hub.log("scoreboard: " + (board ? board.length + " players" : "none") +
+        (me ? ", you " + me.goals + "G " + me.assists + "A " + me.saves + "Sv " + me.shots + "Sh" : ", you not found in the match"));
       let done = false;
       try { done = apply() === true; } finally { handOver = null; }
       if (!done) throw new Error("The game did not take the result.");

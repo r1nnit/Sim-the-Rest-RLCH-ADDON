@@ -34,3 +34,8 @@ Install
 Put the "sim-rest" folder in Documents\RLC Hub Addon Manager\addons, restart RLC Hub Addon Manager, then turn
 "Sim the Rest" on when you create a career (or add it to a running career from the Setup tab).
 Problems are written to addons\_hubplus.log.
+
+Changes in 1.1.5
+- Your own goals, assists, saves and shots are now also handed to the game on their own, so they are kept even
+  when the full scoreboard can't be placed (before, the game then gave every stat to your teammates).
+- The addon log notes the scoreboard it handed over (your line included), to help with any report.
